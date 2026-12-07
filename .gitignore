@@ -1,0 +1,26 @@
+# Compiled Java files & build outputs
+.class
+.jar
+.war
+bin
+out
+build
+target
+
+# IDE & Editor settings (VS Code, Cursor, IntelliJ, Eclipse, NetBeans)
+.vscode
+.idea
+.iml
+.classpath
+.project
+.settings
+nbprojectprivate
+
+# OS junk files (Windows & macOS)
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Logs & temporary files
+.log
+.env
