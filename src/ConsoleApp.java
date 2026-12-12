@@ -10,6 +10,7 @@ public class ConsoleApp {
         while (true) {
             System.out.println("\nIT HELP DESK");
             System.out.println("1. Create ticket");
+            System.out.println("2. View all tickets");
             System.out.println("0. Exit");
             System.out.print("Choose an option: ");
 
@@ -35,6 +36,27 @@ public class ConsoleApp {
                     System.out.println("Status: " + ticket.getStatus());
                 } catch (InvalidTicketException exception) {
                     System.out.println(exception.getMessage());
+                }
+            }
+            else if (choice.equals("2")) {
+                ArrayList<Ticket> tickets = manager.getAllTickets();
+
+                if (tickets.isEmpty()) {
+                    System.out.println("No tickets yet.");
+                }
+                else {
+                    System.out.println("ID | Name | Category | Description | Priority | Status");
+
+                    for (int i = 0; i < tickets.size(); i++) {
+                        Ticket ticket = tickets.get(i);
+
+                        System.out.println(ticket.getTicketId() + " | "
+                                + ticket.getRequesterName() + " | "
+                                + ticket.getCategory() + " | "
+                                + ticket.getIssueDescription() + " | "
+                                + ticket.getPriority() + " | "
+                                + ticket.getStatus());
+                    }
                 }
             }
             else {

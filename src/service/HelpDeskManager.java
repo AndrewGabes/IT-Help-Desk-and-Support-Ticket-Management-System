@@ -22,7 +22,7 @@ public class HelpDeskManager {
             throw new InvalidTicketException("Enter a description of the issue.");
         }
 
-        // Assign an ID only after all the checks pass.
+        // Assign an ID only after the ticket passes validation.
         String ticketId = "TICKET#" + nextTicketNumber;
         nextTicketNumber++;
 
@@ -30,5 +30,9 @@ public class HelpDeskManager {
                 category, "Not set", false);
         tickets.add(ticket);
         return ticket;
+    }
+
+    public ArrayList<Ticket> getAllTickets() {
+        return new ArrayList<>(tickets);
     }
 }
