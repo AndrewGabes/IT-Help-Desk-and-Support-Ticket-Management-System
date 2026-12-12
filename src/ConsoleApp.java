@@ -14,6 +14,7 @@ public class ConsoleApp {
             System.out.println("3. Search and filter tickets");
             System.out.println("4. Edit ticket");
             System.out.println("5. Assign ticket");
+            System.out.println("6. Close ticket");
             System.out.println("0. Exit");
             System.out.print("Choose an option: ");
 
@@ -99,6 +100,21 @@ public class ConsoleApp {
                     System.out.println(ticket.getTicketId() + " assigned to "
                             + ticket.getAssignedTechnician().getName() + ".");
                     System.out.println("Status: " + ticket.getStatus());
+                } catch (InvalidTicketException exception) {
+                    System.out.println(exception.getMessage());
+                }
+            }
+            else if (choice.equals("6")) {
+                System.out.print("Ticket ID to close: ");
+                String ticketId = sc.nextLine().trim();
+
+                System.out.print("Why are you closing this ticket? ");
+                String reason = sc.nextLine();
+
+                try {
+                    Ticket ticket = manager.closeTicket(ticketId, reason);
+                    System.out.println(ticket.getTicketId() + " closed.");
+                    System.out.println("Closing reason: " + ticket.getResolutionNotes());
                 } catch (InvalidTicketException exception) {
                     System.out.println(exception.getMessage());
                 }

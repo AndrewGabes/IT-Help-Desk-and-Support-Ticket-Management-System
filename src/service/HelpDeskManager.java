@@ -96,6 +96,23 @@ public class HelpDeskManager {
         return ticket;
     }
 
+    public Ticket closeTicket(String ticketId, String reason) throws InvalidTicketException {
+        Ticket ticket = findTicketById(ticketId);
+
+        if (!ticket.getStatus().equals("Open") && !ticket.getStatus().equals("Pending")) {
+            throw new InvalidTicketException("Only open or pending tickets can be closed.");
+        }
+
+        if (reason.trim().isEmpty()) {
+            throw new InvalidTicketException("Enter a closing reason.");
+        }
+
+        // Save the reason before marking the ticket as closed.
+        ticket.setResolutionNotes(reason.trim());
+        ticket.setStatus("Closed");
+        return ticket;
+    }
+
     private Technician findTechnicianById(String technicianId) throws InvalidTicketException {
         for (int i = 0; i < technicians.length; i++) {
             Technician technician = technicians[i];
