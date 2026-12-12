@@ -35,4 +35,28 @@ public class HelpDeskManager {
     public ArrayList<Ticket> getAllTickets() {
         return new ArrayList<>(tickets);
     }
+
+    public ArrayList<Ticket> searchTickets(String ticketId, String status)
+            throws InvalidTicketException {
+        if (!status.isEmpty() && !status.equalsIgnoreCase("Open")
+                && !status.equalsIgnoreCase("Pending") && !status.equalsIgnoreCase("Closed")) {
+            throw new InvalidTicketException("Type Open, Pending, or Closed.");
+        }
+
+        ArrayList<Ticket> matches = new ArrayList<>();
+
+        for (int i = 0; i < tickets.size(); i++) {
+            Ticket ticket = tickets.get(i);
+            boolean matchesId = ticketId.isEmpty()
+                    || ticket.getTicketId().equalsIgnoreCase(ticketId);
+            boolean matchesStatus = status.isEmpty()
+                    || ticket.getStatus().equalsIgnoreCase(status);
+
+            if (matchesId && matchesStatus) {
+                matches.add(ticket);
+            }
+        }
+
+        return matches;
+    }
 }

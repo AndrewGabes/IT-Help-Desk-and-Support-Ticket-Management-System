@@ -11,6 +11,7 @@ public class ConsoleApp {
             System.out.println("\nIT HELP DESK");
             System.out.println("1. Create ticket");
             System.out.println("2. View all tickets");
+            System.out.println("3. Search and filter tickets");
             System.out.println("0. Exit");
             System.out.print("Choose an option: ");
 
@@ -39,29 +40,45 @@ public class ConsoleApp {
                 }
             }
             else if (choice.equals("2")) {
-                ArrayList<Ticket> tickets = manager.getAllTickets();
+                showTickets(manager.getAllTickets());
+            }
+            else if (choice.equals("3")) {
+                System.out.print("Ticket ID (press Enter for all): ");
+                String ticketId = sc.nextLine().trim();
 
-                if (tickets.isEmpty()) {
-                    System.out.println("No tickets yet.");
-                }
-                else {
-                    System.out.println("ID | Name | Category | Description | Priority | Status");
+                System.out.print("Status (Open, Pending, Closed, or Enter for all): ");
+                String status = sc.nextLine().trim();
 
-                    for (int i = 0; i < tickets.size(); i++) {
-                        Ticket ticket = tickets.get(i);
-
-                        System.out.println(ticket.getTicketId() + " | "
-                                + ticket.getRequesterName() + " | "
-                                + ticket.getCategory() + " | "
-                                + ticket.getIssueDescription() + " | "
-                                + ticket.getPriority() + " | "
-                                + ticket.getStatus());
-                    }
+                try {
+                    ArrayList<Ticket> matches = manager.searchTickets(ticketId, status);
+                    showTickets(matches);
+                } catch (InvalidTicketException exception) {
+                    System.out.println(exception.getMessage());
                 }
             }
             else {
                 System.out.println("That option is not available.");
             }
+        }
+    }
+
+    private static void showTickets(ArrayList<Ticket> tickets) {
+        if (tickets.isEmpty()) {
+            System.out.println("No tickets found.");
+            return;
+        }
+
+        System.out.println("ID | Name | Category | Description | Priority | Status");
+
+        for (int i = 0; i < tickets.size(); i++) {
+            Ticket ticket = tickets.get(i);
+
+            System.out.println(ticket.getTicketId() + " | "
+                    + ticket.getRequesterName() + " | "
+                    + ticket.getCategory() + " | "
+                    + ticket.getIssueDescription() + " | "
+                    + ticket.getPriority() + " | "
+                    + ticket.getStatus());
         }
     }
 }
