@@ -12,6 +12,7 @@ public class ConsoleApp {
             System.out.println("1. Create ticket");
             System.out.println("2. View all tickets");
             System.out.println("3. Search and filter tickets");
+            System.out.println("4. Edit ticket");
             System.out.println("0. Exit");
             System.out.print("Choose an option: ");
 
@@ -52,6 +53,26 @@ public class ConsoleApp {
                 try {
                     ArrayList<Ticket> matches = manager.searchTickets(ticketId, status);
                     showTickets(matches);
+                } catch (InvalidTicketException exception) {
+                    System.out.println(exception.getMessage());
+                }
+            }
+            else if (choice.equals("4")) {
+                System.out.print("Ticket ID to edit: ");
+                String ticketId = sc.nextLine().trim();
+
+                System.out.print("New requester name: ");
+                String name = sc.nextLine();
+
+                System.out.print("New category (Hardware, Software, Network, Account Access): ");
+                String category = sc.nextLine().trim();
+
+                System.out.print("New issue description: ");
+                String description = sc.nextLine();
+
+                try {
+                    manager.editTicket(ticketId, name, category, description);
+                    System.out.println("Ticket updated.");
                 } catch (InvalidTicketException exception) {
                     System.out.println(exception.getMessage());
                 }
