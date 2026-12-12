@@ -16,6 +16,7 @@ public class ConsoleApp {
             System.out.println("5. Assign ticket");
             System.out.println("6. Close ticket");
             System.out.println("7. View details");
+            System.out.println("8. Summary report");
             System.out.println("0. Exit");
             System.out.print("Choose an option: ");
 
@@ -131,6 +132,13 @@ public class ConsoleApp {
                     System.out.println(exception.getMessage());
                 }
             }
+            else if (choice.equals("8")) {
+                try {
+                    showSummaryReport(manager);
+                } catch (InvalidTicketException exception) {
+                    System.out.println(exception.getMessage());
+                }
+            }
             else {
                 System.out.println("That option is not available.");
             }
@@ -178,5 +186,33 @@ public class ConsoleApp {
             return "Unassigned";
         }
         return technician.getName();
+    }
+
+    private static void showSummaryReport(HelpDeskManager manager)
+            throws InvalidTicketException {
+        System.out.println("\nTICKET SUMMARY");
+        showReportGroup("Open", manager.searchTickets("", "Open"));
+        showReportGroup("Pending", manager.searchTickets("", "Pending"));
+        showReportGroup("Closed", manager.searchTickets("", "Closed"));
+    }
+
+    private static void showReportGroup(String status, ArrayList<Ticket> tickets) {
+        System.out.println("\n" + status + " (" + tickets.size() + ")");
+
+        if (tickets.isEmpty()) {
+            System.out.println("No tickets.");
+            return;
+        }
+
+        for (int i = 0; i < tickets.size(); i++) {
+            Ticket ticket = tickets.get(i);
+            String detail = ticket.getIssueDescription();
+
+            if (status.equals("Closed")) {
+                detail = ticket.getResolutionNotes();
+            }
+
+            System.out.println(ticket.getTicketId() + " | " + detail);
+        }
     }
 }
