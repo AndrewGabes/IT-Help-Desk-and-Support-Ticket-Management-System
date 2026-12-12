@@ -13,6 +13,7 @@ public class ConsoleApp {
             System.out.println("2. View all tickets");
             System.out.println("3. Search and filter tickets");
             System.out.println("4. Edit ticket");
+            System.out.println("5. Assign ticket");
             System.out.println("0. Exit");
             System.out.print("Choose an option: ");
 
@@ -77,6 +78,31 @@ public class ConsoleApp {
                     System.out.println(exception.getMessage());
                 }
             }
+            else if (choice.equals("5")) {
+                System.out.print("Ticket ID to assign: ");
+                String ticketId = sc.nextLine().trim();
+
+                Technician[] technicians = manager.getTechnicians();
+                for (int i = 0; i < technicians.length; i++) {
+                    Technician technician = technicians[i];
+                    System.out.println(technician.getTechId() + " - " + technician.getName());
+                }
+
+                System.out.print("Technician ID: ");
+                String technicianId = sc.nextLine().trim();
+
+                System.out.print("Priority (Low, Medium, High): ");
+                String priority = sc.nextLine().trim();
+
+                try {
+                    Ticket ticket = manager.assignTicket(ticketId, technicianId, priority);
+                    System.out.println(ticket.getTicketId() + " assigned to "
+                            + ticket.getAssignedTechnician().getName() + ".");
+                    System.out.println("Status: " + ticket.getStatus());
+                } catch (InvalidTicketException exception) {
+                    System.out.println(exception.getMessage());
+                }
+            }
             else {
                 System.out.println("That option is not available.");
             }
@@ -89,17 +115,24 @@ public class ConsoleApp {
             return;
         }
 
-        System.out.println("ID | Name | Category | Description | Priority | Status");
+        System.out.println("ID | Name | Category | Description | Priority | Status | Technician");
 
         for (int i = 0; i < tickets.size(); i++) {
             Ticket ticket = tickets.get(i);
+            Technician technician = ticket.getAssignedTechnician();
+            String technicianName = "Unassigned";
+
+            if (technician != null) {
+                technicianName = technician.getName();
+            }
 
             System.out.println(ticket.getTicketId() + " | "
                     + ticket.getRequesterName() + " | "
                     + ticket.getCategory() + " | "
                     + ticket.getIssueDescription() + " | "
                     + ticket.getPriority() + " | "
-                    + ticket.getStatus());
+                    + ticket.getStatus() + " | "
+                    + technicianName);
         }
     }
 }

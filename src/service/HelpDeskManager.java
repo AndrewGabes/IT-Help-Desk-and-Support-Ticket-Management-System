@@ -5,6 +5,11 @@ import model.*;
 
 public class HelpDeskManager {
     private final ArrayList<Ticket> tickets = new ArrayList<>();
+    private final Technician[] technicians = {
+        new Technician("TECH-001", "Jhunyz Dwyne", "Software", true),
+        new Technician("TECH-002", "Lorenz Andrew", "Hardware", true),
+        new Technician("TECH-003", "Jaewa Matt", "Network", true)
+    };
     private int nextTicketNumber = 1;
 
     public Ticket createTicket(String name, String category, String description)
@@ -62,6 +67,45 @@ public class HelpDeskManager {
         ticket.setRequesterName(name.trim());
         ticket.setCategory(category);
         ticket.setIssueDescription(description.trim());
+    }
+
+    public Technician[] getTechnicians() {
+        return technicians.clone();
+    }
+
+    public Ticket assignTicket(String ticketId, String technicianId, String priority)
+            throws InvalidTicketException {
+        Ticket ticket = findTicketById(ticketId);
+
+        if (!ticket.getStatus().equals("Open")) {
+            throw new InvalidTicketException("Only an open ticket can be assigned.");
+        }
+
+        Technician technician = findTechnicianById(technicianId);
+
+        if (!priority.equals("Low") && !priority.equals("Medium")
+                && !priority.equals("High")) {
+            throw new InvalidTicketException("Choose Low, Medium, or High priority.");
+        }
+
+        // Save the assignment only after both choices pass validation.
+        ticket.setAssignedTechnician(technician);
+        ticket.setPriority(priority);
+        ticket.setStatus("Pending");
+
+        return ticket;
+    }
+
+    private Technician findTechnicianById(String technicianId) throws InvalidTicketException {
+        for (int i = 0; i < technicians.length; i++) {
+            Technician technician = technicians[i];
+
+            if (technician.getTechId().equalsIgnoreCase(technicianId)) {
+                return technician;
+            }
+        }
+
+        throw new InvalidTicketException("Choose a technician ID from the list.");
     }
 
     private Ticket findTicketById(String ticketId) throws InvalidTicketException {
