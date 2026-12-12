@@ -125,7 +125,7 @@ public class HelpDeskManager {
         throw new InvalidTicketException("Choose a technician ID from the list.");
     }
 
-    private Ticket findTicketById(String ticketId) throws InvalidTicketException {
+    public Ticket findTicketById(String ticketId) throws InvalidTicketException {
         for (int i = 0; i < tickets.size(); i++) {
             Ticket ticket = tickets.get(i);
 

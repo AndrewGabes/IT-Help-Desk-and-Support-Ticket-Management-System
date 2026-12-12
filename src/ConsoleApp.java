@@ -15,6 +15,7 @@ public class ConsoleApp {
             System.out.println("4. Edit ticket");
             System.out.println("5. Assign ticket");
             System.out.println("6. Close ticket");
+            System.out.println("7. View details");
             System.out.println("0. Exit");
             System.out.print("Choose an option: ");
 
@@ -119,6 +120,17 @@ public class ConsoleApp {
                     System.out.println(exception.getMessage());
                 }
             }
+            else if (choice.equals("7")) {
+                System.out.print("Ticket ID to view: ");
+                String ticketId = sc.nextLine().trim();
+
+                try {
+                    Ticket ticket = manager.findTicketById(ticketId);
+                    showTicketDetails(ticket);
+                } catch (InvalidTicketException exception) {
+                    System.out.println(exception.getMessage());
+                }
+            }
             else {
                 System.out.println("That option is not available.");
             }
@@ -135,12 +147,6 @@ public class ConsoleApp {
 
         for (int i = 0; i < tickets.size(); i++) {
             Ticket ticket = tickets.get(i);
-            Technician technician = ticket.getAssignedTechnician();
-            String technicianName = "Unassigned";
-
-            if (technician != null) {
-                technicianName = technician.getName();
-            }
 
             System.out.println(ticket.getTicketId() + " | "
                     + ticket.getRequesterName() + " | "
@@ -148,7 +154,29 @@ public class ConsoleApp {
                     + ticket.getIssueDescription() + " | "
                     + ticket.getPriority() + " | "
                     + ticket.getStatus() + " | "
-                    + technicianName);
+                    + getTechnicianName(ticket));
         }
+    }
+
+    private static void showTicketDetails(Ticket ticket) {
+        System.out.println("Ticket ID: " + ticket.getTicketId());
+        System.out.println("Name: " + ticket.getRequesterName());
+        System.out.println("Category: " + ticket.getCategory());
+        System.out.println("Description: " + ticket.getIssueDescription());
+        System.out.println("Priority: " + ticket.getPriority());
+        System.out.println("Status: " + ticket.getStatus());
+        System.out.println("Technician: " + getTechnicianName(ticket));
+
+        if (ticket.getStatus().equals("Closed")) {
+            System.out.println("Closing reason: " + ticket.getResolutionNotes());
+        }
+    }
+
+    private static String getTechnicianName(Ticket ticket) {
+        Technician technician = ticket.getAssignedTechnician();
+        if (technician == null) {
+            return "Unassigned";
+        }
+        return technician.getName();
     }
 }
