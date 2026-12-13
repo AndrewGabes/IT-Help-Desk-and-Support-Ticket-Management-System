@@ -45,9 +45,9 @@ public class Technician {
         this.available = available;
     }
 
-    // Shared label for the assignment dropdown and console.
+    // Swing uses this label for each technician in the assignment dropdown.
     @Override
     public String toString() {
-        return techId + " - " + name + " (" + specialty + ")";
+        return name + " (" + specialty + ")";
     }
 }

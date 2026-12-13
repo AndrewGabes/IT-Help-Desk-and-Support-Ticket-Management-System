@@ -166,7 +166,8 @@ public final class MainDashboardFrame extends JFrame {
         });
 
         JPanel controls = new JPanel();
-        controls.add(new JLabel("Ticket ID:"));
+        controls.add(new JLabel("Ticket number or ID:"));
+        searchField.setToolTipText("Enter 1 or TICKET#1. Leave blank to search all tickets.");
         controls.add(searchField);
         controls.add(searchButton);
         controls.add(new JLabel("Status:"));

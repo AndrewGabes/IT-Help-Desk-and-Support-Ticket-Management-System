@@ -83,7 +83,7 @@ public class ConsoleApp {
     }
 
     private void searchTickets() throws InvalidTicketException {
-        String id = read("Ticket ID (press Enter for all): ");
+        String id = read("Ticket number or ID (press Enter for all): ");
         String status = read("Status (" + String.join(", ", Ticket.STATUSES) + ", or Enter for all): ");
         showTickets(manager.searchTickets(id, status));
     }
@@ -102,7 +102,7 @@ public class ConsoleApp {
         Technician[] technicians = manager.getAssignmentOptions(id);
         System.out.println("Available technicians:");
         for (Technician technician : technicians) {
-            System.out.println(technician);
+            System.out.println(technician.getTechId() + " - " + technician);
         }
         String technicianId = read("Technician ID: ");
         String priority = read("Priority (" + String.join(", ", Ticket.PRIORITIES) + "): ");
