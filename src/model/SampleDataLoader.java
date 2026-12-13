@@ -17,7 +17,7 @@ public class SampleDataLoader {
         return technicians;
     }
 
-    // Preloads 8 sample tickets across Open, Assigned, In Progress, Pending, and Resolved states
+    // Two open, four pending, and two resolved tickets for optional demos.
     public static ArrayList<Ticket> getSampleTickets(ArrayList<Technician> technicians) {
         if (technicians == null || technicians.size() < 4) {
             technicians = getSampleTechnicians();
@@ -36,8 +36,8 @@ public class SampleDataLoader {
                 "Elena Cruz",
                 "Office workstation fails to power on after morning power outage.",
                 "Hardware",
-                "High",
-                "Open",
+                "Not set",
+                Ticket.OPEN,
                 null,
                 true,
                 "",
@@ -49,36 +49,35 @@ public class SampleDataLoader {
                 "Rafael Santos",
                 "Locked out of employee portal after multiple password reset attempts.",
                 "Account Access",
-                "Medium",
-                "Open",
+                "Not set",
+                Ticket.OPEN,
                 null,
                 false,
                 "",
                 "2026-12-08"
         ));
 
-        // Assigned ticket
+        // Pending tickets have a technician and priority.
         tickets.add(new Ticket(
                 "TKT-1003",
                 "Hannah Reyes",
                 "Third-floor Wi-Fi access point drops connection every 10 minutes.",
                 "Network",
                 "High",
-                "Assigned",
+                Ticket.PENDING,
                 james,
                 true,
                 "",
                 "2026-12-07"
         ));
 
-        // In Progress tickets
         tickets.add(new Ticket(
                 "TKT-1004",
                 "Miguel Tan",
                 "Payroll spreadsheet application crashes when exporting monthly PDF reports.",
                 "Software",
                 "Medium",
-                "In Progress",
+                Ticket.PENDING,
                 jhunyz,
                 false,
                 "",
@@ -91,24 +90,23 @@ public class SampleDataLoader {
                 "Conference room projector shows flickering color distortion over HDMI.",
                 "Hardware",
                 "Low",
-                "In Progress",
+                Ticket.PENDING,
                 lorenz,
                 false,
                 "",
                 "2026-12-06"
         ));
 
-        // Pending ticket
         tickets.add(new Ticket(
                 "TKT-1006",
                 "Carlo Aquino",
-                "Laptop battery drains within 15 minutes; awaiting replacement unit delivery.",
+                "Laptop battery drains within 15 minutes. Replacement battery due in 2 days.",
                 "Hardware",
                 "Medium",
-                "Pending",
+                Ticket.PENDING,
                 lorenz,
                 false,
-                "Replacement battery ordered from vendor; ETA 2 days.",
+                "",
                 "2026-12-05"
         ));
 
@@ -119,7 +117,7 @@ public class SampleDataLoader {
                 "New hire email alias is not receiving messages from external senders.",
                 "Account Access",
                 "Low",
-                "Resolved",
+                Ticket.RESOLVED,
                 charles,
                 false,
                 "Updated mail routing group permissions and verified external email delivery.",
@@ -132,7 +130,7 @@ public class SampleDataLoader {
                 "Shared network printer is unreachable from HR department computers.",
                 "Network",
                 "High",
-                "Resolved",
+                Ticket.RESOLVED,
                 james,
                 true,
                 "Configured static IP reservation on DHCP server and restarted print spooler.",

@@ -14,7 +14,7 @@ public class ConsoleApp {
             System.out.println("3. Search and filter tickets");
             System.out.println("4. Edit ticket");
             System.out.println("5. Assign ticket");
-            System.out.println("6. Close ticket");
+            System.out.println("6. Resolve ticket");
             System.out.println("7. View details");
             System.out.println("8. Summary report");
             System.out.println("0. Exit");
@@ -51,7 +51,7 @@ public class ConsoleApp {
                 System.out.print("Ticket ID (press Enter for all): ");
                 String ticketId = sc.nextLine().trim();
 
-                System.out.print("Status (Open, Pending, Closed, or Enter for all): ");
+                System.out.print("Status (Open, Pending, Resolved, or Enter for all): ");
                 String status = sc.nextLine().trim();
 
                 try {
@@ -107,16 +107,16 @@ public class ConsoleApp {
                 }
             }
             else if (choice.equals("6")) {
-                System.out.print("Ticket ID to close: ");
+                System.out.print("Ticket ID to resolve: ");
                 String ticketId = sc.nextLine().trim();
 
-                System.out.print("Why are you closing this ticket? ");
-                String reason = sc.nextLine();
-
                 try {
-                    Ticket ticket = manager.closeTicket(ticketId, reason);
-                    System.out.println(ticket.getTicketId() + " closed.");
-                    System.out.println("Closing reason: " + ticket.getResolutionNotes());
+                    manager.findTicketById(ticketId).checkCanResolve();
+                    System.out.print("Resolution notes (how was the issue fixed?): ");
+                    String notes = sc.nextLine();
+                    Ticket ticket = manager.resolveTicket(ticketId, notes);
+                    System.out.println(ticket.getTicketId() + " resolved.");
+                    System.out.println("Resolution notes: " + ticket.getResolutionNotes());
                 } catch (InvalidTicketException exception) {
                     System.out.println(exception.getMessage());
                 }
@@ -175,8 +175,8 @@ public class ConsoleApp {
         System.out.println("Status: " + ticket.getStatus());
         System.out.println("Technician: " + getTechnicianName(ticket));
 
-        if (ticket.getStatus().equals("Closed")) {
-            System.out.println("Closing reason: " + ticket.getResolutionNotes());
+        if (Ticket.RESOLVED.equals(ticket.getStatus())) {
+            System.out.println("Resolution notes: " + ticket.getResolutionNotes());
         }
     }
 
@@ -191,9 +191,10 @@ public class ConsoleApp {
     private static void showSummaryReport(HelpDeskManager manager)
             throws InvalidTicketException {
         System.out.println("\nTICKET SUMMARY");
-        showReportGroup("Open", manager.searchTickets("", "Open"));
-        showReportGroup("Pending", manager.searchTickets("", "Pending"));
-        showReportGroup("Closed", manager.searchTickets("", "Closed"));
+        String[] statuses = {Ticket.OPEN, Ticket.PENDING, Ticket.RESOLVED};
+        for (String status : statuses) {
+            showReportGroup(status, manager.searchTickets("", status));
+        }
     }
 
     private static void showReportGroup(String status, ArrayList<Ticket> tickets) {
@@ -206,13 +207,7 @@ public class ConsoleApp {
 
         for (int i = 0; i < tickets.size(); i++) {
             Ticket ticket = tickets.get(i);
-            String detail = ticket.getIssueDescription();
-
-            if (status.equals("Closed")) {
-                detail = ticket.getResolutionNotes();
-            }
-
-            System.out.println(ticket.getTicketId() + " | " + detail);
+            System.out.println(ticket.getTicketId() + " | " + ticket.getReportDetail());
         }
     }
 }

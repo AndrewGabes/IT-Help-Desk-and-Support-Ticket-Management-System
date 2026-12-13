@@ -32,9 +32,9 @@ public class HelpDeskManager {
 
     public ArrayList<Ticket> searchTickets(String ticketId, String status)
             throws InvalidTicketException {
-        if (!status.isEmpty() && !status.equalsIgnoreCase("Open")
-                && !status.equalsIgnoreCase("Pending") && !status.equalsIgnoreCase("Closed")) {
-            throw new InvalidTicketException("Type Open, Pending, or Closed.");
+        if (!status.isEmpty() && !status.equalsIgnoreCase(Ticket.OPEN)
+                && !status.equalsIgnoreCase(Ticket.PENDING) && !status.equalsIgnoreCase(Ticket.RESOLVED)) {
+            throw new InvalidTicketException("Type Open, Pending, or Resolved.");
         }
 
         ArrayList<Ticket> matches = new ArrayList<>();
@@ -58,15 +58,9 @@ public class HelpDeskManager {
             throws InvalidTicketException {
         Ticket ticket = findTicketById(ticketId);
 
-        if (ticket.getStatus().equals("Closed")) {
-            throw new InvalidTicketException("Closed tickets cannot be edited.");
-        }
-
         // Check all fields before changing the saved ticket.
         validateTicketDetails(name, category, description);
-        ticket.setRequesterName(name.trim());
-        ticket.setCategory(category);
-        ticket.setIssueDescription(description.trim());
+        ticket.editDetails(name.trim(), category, description.trim());
     }
 
     public Technician[] getTechnicians() {
@@ -76,40 +70,14 @@ public class HelpDeskManager {
     public Ticket assignTicket(String ticketId, String technicianId, String priority)
             throws InvalidTicketException {
         Ticket ticket = findTicketById(ticketId);
-
-        if (!ticket.getStatus().equals("Open")) {
-            throw new InvalidTicketException("Only an open ticket can be assigned.");
-        }
-
         Technician technician = findTechnicianById(technicianId);
-
-        if (!priority.equals("Low") && !priority.equals("Medium")
-                && !priority.equals("High")) {
-            throw new InvalidTicketException("Choose Low, Medium, or High priority.");
-        }
-
-        // Save the assignment only after both choices pass validation.
-        ticket.setAssignedTechnician(technician);
-        ticket.setPriority(priority);
-        ticket.setStatus("Pending");
-
+        ticket.assign(technician, priority);
         return ticket;
     }
 
-    public Ticket closeTicket(String ticketId, String reason) throws InvalidTicketException {
+    public Ticket resolveTicket(String ticketId, String notes) throws InvalidTicketException {
         Ticket ticket = findTicketById(ticketId);
-
-        if (!ticket.getStatus().equals("Open") && !ticket.getStatus().equals("Pending")) {
-            throw new InvalidTicketException("Only open or pending tickets can be closed.");
-        }
-
-        if (reason.trim().isEmpty()) {
-            throw new InvalidTicketException("Enter a closing reason.");
-        }
-
-        // Save the reason before marking the ticket as closed.
-        ticket.setResolutionNotes(reason.trim());
-        ticket.setStatus("Closed");
+        ticket.resolve(notes);
         return ticket;
     }
 

@@ -45,7 +45,7 @@ public class MainDashboardFrame extends JFrame {
         JLabel statusLabel = new JLabel("Status:");
 
         // Dropdown for selecting ticket status
-        String[] statuses = {"All", "Open", "Pending", "Closed"};
+        String[] statuses = {"All", Ticket.OPEN, Ticket.PENDING, Ticket.RESOLVED};
         JComboBox<String> statusBox = new JComboBox<>(statuses);
 
         topPanel.add(statusLabel);
@@ -104,11 +104,11 @@ public class MainDashboardFrame extends JFrame {
 
         JButton detailsButton = new JButton("View Details");
         JButton assignButton = new JButton("Assign Ticket");
-        JButton closeButton = new JButton("Close Ticket");
+        JButton resolveButton = new JButton("Resolve Ticket");
 
         actionPanel.add(detailsButton);
         actionPanel.add(assignButton);
-        actionPanel.add(closeButton);
+        actionPanel.add(resolveButton);
 
         viewPanel.add(actionPanel, BorderLayout.SOUTH);
 
@@ -268,6 +268,13 @@ public class MainDashboardFrame extends JFrame {
          
              String id = tableModel.getValueAt(row, 0).toString();
          
+             try {
+                 manager.findTicketById(id).checkCanAssign();
+             } catch (InvalidTicketException ex) {
+                 JOptionPane.showMessageDialog(this, ex.getMessage(), "Assign Ticket", JOptionPane.WARNING_MESSAGE);
+                 return;
+             }
+
              Technician[] technicians = manager.getTechnicians();
          
              String[] technicianIds = new String[technicians.length];
@@ -301,8 +308,8 @@ public class MainDashboardFrame extends JFrame {
              }
          });
          
-         // Closes the selected ticket with a closing reason
-         closeButton.addActionListener(e -> {
+         // Check the ticket before asking the user to describe the fix.
+         resolveButton.addActionListener(e -> {
              int row = ticketTable.getSelectedRow();
          
              if (row == -1) {
@@ -312,20 +319,19 @@ public class MainDashboardFrame extends JFrame {
          
              String id = tableModel.getValueAt(row, 0).toString();
          
-             String reason = JOptionPane.showInputDialog(this, "Enter closing reason:");
-         
-             if (reason == null) {
-                 return;
-             }
-         
              try {
-                 manager.closeTicket(id, reason);
+                 manager.findTicketById(id).checkCanResolve();
+                 String notes = JOptionPane.showInputDialog(this,
+                         "Resolution notes (how was the issue fixed?):", "Resolve Ticket", JOptionPane.PLAIN_MESSAGE);
+                 if (notes == null) {
+                     return;
+                 }
+
+                 manager.resolveTicket(id, notes);
                  refreshTable(manager.getAllTickets());
-         
-                 JOptionPane.showMessageDialog(this, "Ticket closed successfully!");
-         
+                 JOptionPane.showMessageDialog(this, "Ticket resolved successfully!");
              } catch (InvalidTicketException ex) {
-                 JOptionPane.showMessageDialog(this, ex.getMessage());
+                 JOptionPane.showMessageDialog(this, ex.getMessage(), "Resolve Ticket", JOptionPane.WARNING_MESSAGE);
              }
          });
 

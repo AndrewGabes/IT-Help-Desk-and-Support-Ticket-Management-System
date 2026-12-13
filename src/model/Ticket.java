@@ -3,22 +3,26 @@ package model;
 import java.time.LocalDate;
 
 public class Ticket {
-    private String ticketId;
+    public static final String OPEN = "Open";
+    public static final String PENDING = "Pending";
+    public static final String RESOLVED = "Resolved";
+
+    private final String ticketId;
     private String requesterName;
     private String issueDescription;
     private String category;
     private String priority;
     private String status;
     private Technician assignedTechnician;
-    private boolean isUrgent;
+    private final boolean isUrgent;
     private String resolutionNotes;
-    private String createdDate;
+    private final String createdDate;
 
     // Constructor for brand-new tickets (defaults status to "Open" and uses today's date)
     public Ticket(String ticketId, String requesterName, String issueDescription,
                   String category, String priority, boolean isUrgent) {
         this(ticketId, requesterName, issueDescription, category, priority,
-             "Open", null, isUrgent, "", LocalDate.now().toString());
+             OPEN, null, isUrgent, "", LocalDate.now().toString());
     }
 
     // Full constructor (useful for SampleDataLoader with preset statuses and dates)
@@ -31,93 +35,120 @@ public class Ticket {
         this.issueDescription = issueDescription;
         this.category = category;
         this.priority = priority;
-        this.status = (status == null || status.isBlank()) ? "Open" : status;
+        this.status = (status == null || status.isBlank()) ? OPEN : status;
+        if (!OPEN.equals(this.status) && !PENDING.equals(this.status) && !RESOLVED.equals(this.status)) {
+            throw new IllegalArgumentException("Ticket status must be Open, Pending, or Resolved.");
+        }
+        if (!OPEN.equals(this.status) && (assignedTechnician == null || !isValidPriority(priority))) {
+            throw new IllegalArgumentException("Pending and resolved tickets need a technician and a valid priority.");
+        }
+        if (RESOLVED.equals(this.status) && (resolutionNotes == null || resolutionNotes.isBlank())) {
+            throw new IllegalArgumentException("Resolved tickets need resolution notes.");
+        }
         this.assignedTechnician = assignedTechnician;
         this.isUrgent = isUrgent;
-        this.resolutionNotes = (resolutionNotes == null) ? "" : resolutionNotes;
+        this.resolutionNotes = RESOLVED.equals(this.status) ? resolutionNotes.strip() : "";
         this.createdDate = (createdDate == null || createdDate.isBlank())
                 ? LocalDate.now().toString()
                 : createdDate;
+    }
+
+    public void editDetails(String requesterName, String category, String issueDescription)
+            throws InvalidTicketException {
+        if (RESOLVED.equals(status)) {
+            throw new InvalidTicketException("Resolved tickets cannot be edited.");
+        }
+        this.requesterName = requesterName;
+        this.category = category;
+        this.issueDescription = issueDescription;
+    }
+
+    public void checkCanAssign() throws InvalidTicketException {
+        if (RESOLVED.equals(status)) {
+            throw new InvalidTicketException("Resolved tickets cannot be reassigned.");
+        }
+        if (!OPEN.equals(status)) {
+            throw new InvalidTicketException("This ticket already has a technician.");
+        }
+    }
+
+    private static boolean isValidPriority(String priority) {
+        return "Low".equals(priority) || "Medium".equals(priority) || "High".equals(priority);
+    }
+
+    public void assign(Technician technician, String priority) throws InvalidTicketException {
+        checkCanAssign();
+        if (technician == null) {
+            throw new InvalidTicketException("Choose a technician.");
+        }
+        if (!isValidPriority(priority)) {
+            throw new InvalidTicketException("Choose Low, Medium, or High priority.");
+        }
+        assignedTechnician = technician;
+        this.priority = priority;
+        status = PENDING;
+    }
+
+    public void checkCanResolve() throws InvalidTicketException {
+        if (RESOLVED.equals(status)) {
+            throw new InvalidTicketException("This ticket has already been resolved.");
+        }
+        if (!PENDING.equals(status) || assignedTechnician == null || !isValidPriority(priority)) {
+            throw new InvalidTicketException("Assign a technician and choose a priority before resolving this ticket.");
+        }
+    }
+
+    public void resolve(String notes) throws InvalidTicketException {
+        checkCanResolve();
+        if (notes == null || notes.isBlank()) {
+            throw new InvalidTicketException("Enter resolution notes describing how the issue was fixed.");
+        }
+        resolutionNotes = notes.strip();
+        status = RESOLVED;
+    }
+
+    public String getReportDetail() {
+        return RESOLVED.equals(status) ? resolutionNotes : issueDescription;
     }
 
     public String getTicketId() {
         return ticketId;
     }
 
-    public void setTicketId(String ticketId) {
-        this.ticketId = ticketId;
-    }
-
     public String getRequesterName() {
         return requesterName;
-    }
-
-    public void setRequesterName(String requesterName) {
-        this.requesterName = requesterName;
     }
 
     public String getIssueDescription() {
         return issueDescription;
     }
 
-    public void setIssueDescription(String issueDescription) {
-        this.issueDescription = issueDescription;
-    }
-
     public String getCategory() {
         return category;
-    }
-
-    public void setCategory(String category) {
-        this.category = category;
     }
 
     public String getPriority() {
         return priority;
     }
 
-    public void setPriority(String priority) {
-        this.priority = priority;
-    }
-
     public String getStatus() {
         return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
     }
 
     public Technician getAssignedTechnician() {
         return assignedTechnician;
     }
 
-    public void setAssignedTechnician(Technician assignedTechnician) {
-        this.assignedTechnician = assignedTechnician;
-    }
-
     public boolean isUrgent() {
         return isUrgent;
-    }
-
-    public void setUrgent(boolean isUrgent) {
-        this.isUrgent = isUrgent;
     }
 
     public String getResolutionNotes() {
         return resolutionNotes;
     }
 
-    public void setResolutionNotes(String resolutionNotes) {
-        this.resolutionNotes = resolutionNotes;
-    }
-
     public String getCreatedDate() {
         return createdDate;
-    }
-
-    public void setCreatedDate(String createdDate) {
-        this.createdDate = createdDate;
     }
 
     @Override
