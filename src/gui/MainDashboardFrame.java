@@ -186,14 +186,17 @@ public final class MainDashboardFrame extends JFrame {
         JButton detailsButton = new JButton("View Details");
         JButton assignButton = new JButton("Assign Ticket");
         JButton resolveButton = new JButton("Resolve Ticket");
+        JButton cancelButton = new JButton("Cancel Ticket");
         detailsButton.addActionListener(e -> viewDetails());
         assignButton.addActionListener(e -> assignTicket());
         resolveButton.addActionListener(e -> resolveTicket());
+        cancelButton.addActionListener(e -> cancelTicket());
 
         JPanel actions = new JPanel();
         actions.add(detailsButton);
         actions.add(assignButton);
         actions.add(resolveButton);
+        actions.add(cancelButton);
 
         JPanel page = new JPanel(new BorderLayout(0, 6));
         page.add(buildFilters(), BorderLayout.NORTH);
@@ -202,7 +205,7 @@ public final class MainDashboardFrame extends JFrame {
         return page;
     }
 
-    // Always use the visible filters, including after assignment or resolution.
+    // Keep the visible filters when a ticket changes status.
     private void refreshTable() {
         String id = searchField.getText().strip();
         String status = statusBox.getSelectedIndex() == 0 ? "" : (String) statusBox.getSelectedItem();
@@ -239,14 +242,26 @@ public final class MainDashboardFrame extends JFrame {
     private void viewDetails() {
         try {
             Ticket ticket = manager.findTicketById(selectedTicketId());
-            JOptionPane.showMessageDialog(this,
-                    "Ticket ID: " + ticket.getTicketId() +
+            String text = "Ticket ID: " + ticket.getTicketId() +
                     "\nName: " + ticket.getRequesterName() +
                     "\nCategory: " + ticket.getCategory() +
-                    "\nDescription: " + ticket.getIssueDescription() +
                     "\nPriority: " + ticket.getPriority() +
                     "\nStatus: " + ticket.getStatus() +
-                    "\nResolution Notes: " + ticket.getResolutionNotes());
+                    "\nTechnician: " + ticket.getTechnicianName() +
+                    "\n\nDescription:\n" + ticket.getIssueDescription();
+            boolean resolved = Ticket.RESOLVED.equals(ticket.getStatus());
+            if (resolved) {
+                text += "\n\nResolution Notes:\n" + ticket.getResolutionNotes();
+            }
+
+            JTextArea details = new JTextArea(text, resolved ? 18 : 12, 42);
+            details.setEditable(false);
+            details.setLineWrap(true);
+            details.setWrapStyleWord(true);
+            details.setMargin(new Insets(8, 8, 8, 8));
+            details.setCaretPosition(0);
+            JOptionPane.showMessageDialog(this, new JScrollPane(details),
+                    "Ticket Details", JOptionPane.PLAIN_MESSAGE);
         } catch (InvalidTicketException ex) {
             showWarning("View Details", ex.getMessage());
         }
@@ -292,6 +307,24 @@ public final class MainDashboardFrame extends JFrame {
             JOptionPane.showMessageDialog(this, "Ticket resolved successfully!");
         } catch (InvalidTicketException ex) {
             showWarning("Resolve Ticket", ex.getMessage());
+        }
+    }
+
+    private void cancelTicket() {
+        try {
+            String id = selectedTicketId();
+            manager.findTicketById(id).checkCanCancel();
+            int answer = JOptionPane.showConfirmDialog(this,
+                    "Cancel " + id + "? This cannot be undone.", "Cancel Ticket",
+                    JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (answer != JOptionPane.YES_OPTION) {
+                return;
+            }
+            manager.cancelTicket(id);
+            refreshTable();
+            JOptionPane.showMessageDialog(this, id + " has been cancelled.");
+        } catch (InvalidTicketException ex) {
+            showWarning("Cancel Ticket", ex.getMessage());
         }
     }
 

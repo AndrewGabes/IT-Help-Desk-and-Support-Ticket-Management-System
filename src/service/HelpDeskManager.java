@@ -9,11 +9,11 @@ public class HelpDeskManager {
     private static final String TICKET_PREFIX = "TICKET#";
     private final ArrayList<Ticket> tickets = new ArrayList<>();
     private final Technician[] technicians = {
-        new Technician("TECH-001", "Lorenz Andrew Gabato", "Hardware", true),
-        new Technician("TECH-002", "James Matt Cuesta", "Network", true),
-        new Technician("TECH-003", "Jhunyz Dwyne Blancia", "Software", true),
-        new Technician("TECH-004", "Charles Sven Obida", "Account Access", true),
-        new Technician("TECH-005", "Eil Crisher Ngujo", "Hardware", true)
+        new Technician("TECH-001", "Lorenz Andrew Gabato", true),
+        new Technician("TECH-002", "James Matt Cuesta", true),
+        new Technician("TECH-003", "Jhunyz Dwyne Blancia", true),
+        new Technician("TECH-004", "Charles Sven Obida", true),
+        new Technician("TECH-005", "Eil Crisher Ngujo", true)
     };
     private int nextTicketNumber = 1;
 
@@ -43,7 +43,7 @@ public class HelpDeskManager {
         ticketId = normalizeTicketId(ticketId);
         status = status == null ? "" : status.strip();
         if (!status.isEmpty() && Ticket.STATUSES.stream().noneMatch(status::equalsIgnoreCase)) {
-            throw new InvalidTicketException("Type Open, Pending, or Resolved.");
+            throw new InvalidTicketException("Valid statuses are " + String.join(", ", Ticket.STATUSES) + ".");
         }
 
         ArrayList<Ticket> matches = new ArrayList<>();
@@ -65,6 +65,10 @@ public class HelpDeskManager {
     public void editTicket(String ticketId, String name, String category, String description)
             throws InvalidTicketException {
         findTicketById(ticketId).editDetails(name, category, description);
+    }
+
+    public void cancelTicket(String ticketId) throws InvalidTicketException {
+        findTicketById(ticketId).cancel();
     }
 
     public Technician[] getTechnicians() {

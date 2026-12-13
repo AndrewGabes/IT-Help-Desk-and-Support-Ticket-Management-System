@@ -3,13 +3,11 @@ package model;
 public class Technician {
     private String techId;
     private String name;
-    private String specialty;
     private boolean available;
 
-    public Technician(String techId, String name, String specialty, boolean available) {
+    public Technician(String techId, String name, boolean available) {
         this.techId = techId;
         this.name = name;
-        this.specialty = specialty;
         this.available = available;
     }
 
@@ -29,14 +27,6 @@ public class Technician {
         this.name = name;
     }
 
-    public String getSpecialty() {
-        return specialty;
-    }
-
-    public void setSpecialty(String specialty) {
-        this.specialty = specialty;
-    }
-
     public boolean isAvailable() {
         return available;
     }
@@ -48,6 +38,6 @@ public class Technician {
     // Swing uses this label for each technician in the assignment dropdown.
     @Override
     public String toString() {
-        return name + " (" + specialty + ")";
+        return name;
     }
 }

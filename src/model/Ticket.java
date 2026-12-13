@@ -7,7 +7,8 @@ public class Ticket {
     public static final String OPEN = "Open";
     public static final String PENDING = "Pending";
     public static final String RESOLVED = "Resolved";
-    public static final List<String> STATUSES = List.of(OPEN, PENDING, RESOLVED);
+    public static final String CANCELLED = "Cancelled";
+    public static final List<String> STATUSES = List.of(OPEN, PENDING, RESOLVED, CANCELLED);
     public static final List<String> CATEGORIES = List.of("Hardware", "Software", "Network", "Account Access");
     public static final List<String> PRIORITIES = List.of("Low", "Medium", "High");
 
@@ -64,6 +65,7 @@ public class Ticket {
 
     public void editDetails(String requesterName, String category, String issueDescription)
             throws InvalidTicketException {
+        checkNotCancelled();
         if (RESOLVED.equals(status)) {
             throw new InvalidTicketException("Resolved tickets cannot be edited.");
         }
@@ -71,6 +73,7 @@ public class Ticket {
     }
 
     public void checkCanAssign() throws InvalidTicketException {
+        checkNotCancelled();
         if (RESOLVED.equals(status)) {
             throw new InvalidTicketException("Resolved tickets cannot be reassigned.");
         }
@@ -100,6 +103,7 @@ public class Ticket {
     }
 
     public void checkCanResolve() throws InvalidTicketException {
+        checkNotCancelled();
         if (RESOLVED.equals(status)) {
             throw new InvalidTicketException("This ticket has already been resolved.");
         }
@@ -116,6 +120,24 @@ public class Ticket {
         resolutionNotes = notes.strip();
         status = RESOLVED;
         assignedTechnician.setAvailable(true);
+    }
+
+    private void checkNotCancelled() throws InvalidTicketException {
+        if (CANCELLED.equals(status)) {
+            throw new InvalidTicketException("This ticket has already been cancelled.");
+        }
+    }
+
+    public void checkCanCancel() throws InvalidTicketException {
+        checkNotCancelled();
+        if (!OPEN.equals(status) || assignedTechnician != null) {
+            throw new InvalidTicketException("Only unassigned Open tickets can be cancelled.");
+        }
+    }
+
+    public void cancel() throws InvalidTicketException {
+        checkCanCancel();
+        status = CANCELLED;
     }
 
     public String getReportDetail() {
