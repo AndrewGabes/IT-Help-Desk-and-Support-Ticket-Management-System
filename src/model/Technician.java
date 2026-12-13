@@ -45,7 +45,7 @@ public class Technician {
         this.available = available;
     }
 
-    // Displays cleanly inside James's JComboBox dropdown
+    // Shared label for the assignment dropdown and console.
     @Override
     public String toString() {
         return techId + " - " + name + " (" + specialty + ")";

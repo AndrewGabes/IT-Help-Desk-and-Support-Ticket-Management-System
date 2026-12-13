@@ -6,13 +6,13 @@ import javax.swing.table.DefaultTableModel;
 import model.Ticket;
 import service.HelpDeskManager;
 
-public class ReportPanel extends JPanel {
-    private final HelpDeskManager manager;
+public final class ReportPanel extends JPanel {
+    private static final long serialVersionUID = 1L;
+    private final transient HelpDeskManager manager;
     private final JLabel openCount = new JLabel("Open: 0", SwingConstants.CENTER);
     private final JLabel pendingCount = new JLabel("Pending: 0", SwingConstants.CENTER);
     private final JLabel resolvedCount = new JLabel("Resolved: 0", SwingConstants.CENTER);
-    private final JComboBox<String> statusBox = new JComboBox<>(
-            new String[]{Ticket.OPEN, Ticket.PENDING, Ticket.RESOLVED});
+    private final JComboBox<String> statusBox = new JComboBox<>(Ticket.STATUSES.toArray(new String[0]));
     private final JLabel emptyMessage = new JLabel();
 
     // Keep the report read-only.

@@ -1,28 +1,26 @@
 package service;
 
-import java.util.*;
-import model.*;
+import java.util.ArrayList;
+import model.InvalidTicketException;
+import model.Technician;
+import model.Ticket;
 
 public class HelpDeskManager {
     private final ArrayList<Ticket> tickets = new ArrayList<>();
     private final Technician[] technicians = {
-        new Technician("TECH-001", "Jhunyz Dwyne", "Software", true),
-        new Technician("TECH-002", "Lorenz Andrew", "Hardware", true),
-        new Technician("TECH-003", "Jaewa Matt", "Network", true)
+        new Technician("TECH-001", "Lorenz Andrew Gabato", "Hardware", false),
+        new Technician("TECH-002", "James Matt Cuesta", "Network", true),
+        new Technician("TECH-003", "Jhunyz Dwyne Blancia", "Software", true),
+        new Technician("TECH-004", "Charles Sven Obida", "Account Access", true),
+        new Technician("TECH-005", "Eil Crisher Ngujo", "Hardware", true)
     };
     private int nextTicketNumber = 1;
 
     public Ticket createTicket(String name, String category, String description)
             throws InvalidTicketException {
-        validateTicketDetails(name, category, description);
-
-        // Assign an ID only after the ticket passes validation.
-        String ticketId = "TICKET#" + nextTicketNumber;
-        nextTicketNumber++;
-
-        Ticket ticket = new Ticket(ticketId, name.trim(), description.trim(),
-                category, "Not set", false);
+        Ticket ticket = new Ticket("TICKET#" + nextTicketNumber, name, category, description);
         tickets.add(ticket);
+        nextTicketNumber++;
         return ticket;
     }
 
@@ -32,15 +30,15 @@ public class HelpDeskManager {
 
     public ArrayList<Ticket> searchTickets(String ticketId, String status)
             throws InvalidTicketException {
-        if (!status.isEmpty() && !status.equalsIgnoreCase(Ticket.OPEN)
-                && !status.equalsIgnoreCase(Ticket.PENDING) && !status.equalsIgnoreCase(Ticket.RESOLVED)) {
+        ticketId = ticketId == null ? "" : ticketId.strip();
+        status = status == null ? "" : status.strip();
+        if (!status.isEmpty() && Ticket.STATUSES.stream().noneMatch(status::equalsIgnoreCase)) {
             throw new InvalidTicketException("Type Open, Pending, or Resolved.");
         }
 
         ArrayList<Ticket> matches = new ArrayList<>();
 
-        for (int i = 0; i < tickets.size(); i++) {
-            Ticket ticket = tickets.get(i);
+        for (Ticket ticket : tickets) {
             boolean matchesId = ticketId.isEmpty()
                     || ticket.getTicketId().equalsIgnoreCase(ticketId);
             boolean matchesStatus = status.isEmpty()
@@ -56,15 +54,25 @@ public class HelpDeskManager {
 
     public void editTicket(String ticketId, String name, String category, String description)
             throws InvalidTicketException {
-        Ticket ticket = findTicketById(ticketId);
-
-        // Check all fields before changing the saved ticket.
-        validateTicketDetails(name, category, description);
-        ticket.editDetails(name.trim(), category, description.trim());
+        findTicketById(ticketId).editDetails(name, category, description);
     }
 
     public Technician[] getTechnicians() {
         return technicians.clone();
+    }
+
+    public Technician[] getAssignmentOptions(String ticketId) throws InvalidTicketException {
+        findTicketById(ticketId).checkCanAssign();
+        ArrayList<Technician> available = new ArrayList<>();
+        for (Technician technician : technicians) {
+            if (technician.isAvailable()) {
+                available.add(technician);
+            }
+        }
+        if (available.isEmpty()) {
+            throw new InvalidTicketException("No technicians are available right now.");
+        }
+        return available.toArray(new Technician[0]);
     }
 
     public Ticket assignTicket(String ticketId, String technicianId, String priority)
@@ -82,9 +90,11 @@ public class HelpDeskManager {
     }
 
     private Technician findTechnicianById(String technicianId) throws InvalidTicketException {
-        for (int i = 0; i < technicians.length; i++) {
-            Technician technician = technicians[i];
-
+        if (technicianId == null || technicianId.isBlank()) {
+            throw new InvalidTicketException("Enter a technician ID.");
+        }
+        technicianId = technicianId.strip();
+        for (Technician technician : technicians) {
             if (technician.getTechId().equalsIgnoreCase(technicianId)) {
                 return technician;
             }
@@ -94,30 +104,16 @@ public class HelpDeskManager {
     }
 
     public Ticket findTicketById(String ticketId) throws InvalidTicketException {
-        for (int i = 0; i < tickets.size(); i++) {
-            Ticket ticket = tickets.get(i);
-
+        if (ticketId == null || ticketId.isBlank()) {
+            throw new InvalidTicketException("Enter a ticket ID.");
+        }
+        ticketId = ticketId.strip();
+        for (Ticket ticket : tickets) {
             if (ticket.getTicketId().equalsIgnoreCase(ticketId)) {
                 return ticket;
             }
         }
 
         throw new InvalidTicketException("Ticket ID not found.");
-    }
-
-    private void validateTicketDetails(String name, String category, String description)
-            throws InvalidTicketException {
-        if (name.trim().isEmpty()) {
-            throw new InvalidTicketException("Enter your name.");
-        }
-
-        if (!category.equals("Hardware") && !category.equals("Software")
-                && !category.equals("Network") && !category.equals("Account Access")) {
-            throw new InvalidTicketException("Enter one of the listed categories.");
-        }
-
-        if (description.trim().isEmpty()) {
-            throw new InvalidTicketException("Enter a description of the issue.");
-        }
     }
 }
