@@ -1,375 +1,305 @@
 package gui;
 
-import javax.swing.*;
 import java.awt.*;
+import java.util.List;
+import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
-import service.HelpDeskManager;
-import model.Ticket;
-import model.Technician;
 import model.InvalidTicketException;
-import java.util.ArrayList;
+import model.Technician;
+import model.Ticket;
+import service.HelpDeskManager;
 
-public class MainDashboardFrame extends JFrame {
-
-    // Connects the GUI to the business logic
-    private final HelpDeskManager manager = new HelpDeskManager();
-
-    // Show one page at a time.
+public final class MainDashboardFrame extends JFrame {
+    private static final long serialVersionUID = 1L;
+    private final transient HelpDeskManager manager = new HelpDeskManager();
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel cardPanel = new JPanel(cardLayout);
-    private DefaultTableModel tableModel;
+    private final ReportPanel reportPanel = new ReportPanel(manager);
+
+    private final JTextField nameField = new JTextField(32);
+    private final JComboBox<String> categoryBox = new JComboBox<>(Ticket.CATEGORIES.toArray(new String[0]));
+    private final JTextArea descriptionField = new JTextArea(4, 20);
+
+    private final JTextField searchField = new JTextField(16);
+    private final JComboBox<String> statusBox = new JComboBox<>(Ticket.STATUSES.toArray(new String[0]));
+    private final JLabel resultsMessage = new JLabel();
+    private final DefaultTableModel tableModel = new DefaultTableModel(
+            new String[]{"Ticket ID", "Name", "Category", "Description", "Priority", "Status", "Technician"}, 0) {
+        @Override
+        public boolean isCellEditable(int row, int column) {
+            return false;
+        }
+    };
+    private final JTable ticketTable = new JTable(tableModel);
 
     public MainDashboardFrame() {
-
-        // Main window settings
-        setTitle("IT Help Desk & Support Ticket Management System");
+        super("IT Help Desk & Support Ticket Management System");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setLayout(new BorderLayout());
 
-        // Main container
         JPanel contentPanel = new JPanel(new BorderLayout(0, 10));
         contentPanel.setBorder(BorderFactory.createEmptyBorder(20, 30, 20, 30));
         setContentPane(contentPanel);
 
-        // Search and filter panel
-        JPanel topPanel = new JPanel();
+        JScrollPane createForm = buildCreateForm();
+        // Size pack() to the form, since CardLayout also measures the hidden tables.
+        cardPanel.setPreferredSize(createForm.getPreferredSize());
+        cardPanel.add(createForm, "Create");
+        cardPanel.add(buildTicketList(), "View");
+        cardPanel.add(reportPanel, "Report");
+        add(buildHeader(), BorderLayout.NORTH);
+        add(cardPanel, BorderLayout.CENTER);
+        showPage("Create");
+    }
 
-        JLabel searchLabel = new JLabel("Ticket ID:");
-        JTextField searchField = new JTextField(20);
-        JButton searchButton = new JButton("Search");
-
-        topPanel.add(searchLabel);
-        topPanel.add(searchField);
-        topPanel.add(searchButton);
-
-        JLabel statusLabel = new JLabel("Status:");
-
-        // Dropdown for selecting ticket status
-        String[] statuses = {"All", "Open", "Pending", "Closed"};
-        JComboBox<String> statusBox = new JComboBox<>(statuses);
-
-        topPanel.add(statusLabel);
-        topPanel.add(statusBox);
-
-        JButton resetButton = new JButton("Reset");
-        topPanel.add(resetButton);
-
-        // Center the navigation buttons.
-        JPanel navPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
-
-        JButton createButton = new JButton("Create Ticket");
-        JButton viewButton = new JButton("View All Tickets");
-        JButton reportButton = new JButton("Summary Report");
-
-        navPanel.add(createButton);
-        navPanel.add(viewButton);
-        navPanel.add(reportButton);
-
-        // Header containing the title and navigation buttons
-        JPanel headerPanel = new JPanel(new BorderLayout());
-
+    private JPanel buildHeader() {
         JLabel heading = new JLabel("IT Help Desk", SwingConstants.CENTER);
         heading.setFont(new Font("Arial", Font.BOLD, 26));
 
-        headerPanel.add(heading, BorderLayout.NORTH);
-        headerPanel.add(navPanel, BorderLayout.SOUTH);
+        JToggleButton createButton = new JToggleButton("Create Ticket", true);
+        JToggleButton viewButton = new JToggleButton("View All Tickets");
+        JToggleButton reportButton = new JToggleButton("Summary Report");
 
-        add(headerPanel, BorderLayout.NORTH);
+        // Keep exactly one page selected, even when focus moves to the form or table.
+        ButtonGroup pages = new ButtonGroup();
+        pages.add(createButton);
+        pages.add(viewButton);
+        pages.add(reportButton);
 
-        // Column names for the ticket table
-        String[] columns = {"Ticket ID", "Name", "Category", "Description", "Priority", "Status", "Technician"};
+        createButton.addActionListener(e -> showPage("Create"));
+        viewButton.addActionListener(e -> showPage("View"));
+        reportButton.addActionListener(e -> showPage("Report"));
 
-        // Creates an empty table model and prevents direct editing
-        tableModel = new DefaultTableModel(columns, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
+        JPanel navigation = new JPanel();
+        navigation.add(createButton);
+        navigation.add(viewButton);
+        navigation.add(reportButton);
 
-        JTable ticketTable = new JTable(tableModel);
-        // Keep columns in their original order.
-        ticketTable.getTableHeader().setReorderingAllowed(false);
-
-        // Allows the user to scroll through ticket records
-        JScrollPane scrollPane = new JScrollPane(ticketTable);
-
-        // Panel for viewing and searching tickets
-        JPanel viewPanel = new JPanel(new BorderLayout());
-        viewPanel.add(topPanel, BorderLayout.NORTH);
-        viewPanel.add(scrollPane, BorderLayout.CENTER);
-
-        // Buttons for managing selected tickets
-        JPanel actionPanel = new JPanel();
-
-        JButton detailsButton = new JButton("View Details");
-        JButton assignButton = new JButton("Assign Ticket");
-        JButton closeButton = new JButton("Close Ticket");
-
-        actionPanel.add(detailsButton);
-        actionPanel.add(assignButton);
-        actionPanel.add(closeButton);
-
-        viewPanel.add(actionPanel, BorderLayout.SOUTH);
-
-        // Form for creating a new ticket
-        JPanel createPanel = new JPanel(new GridBagLayout());
-
-        JPanel formPanel = new JPanel();
-        formPanel.setLayout(new BoxLayout(formPanel, BoxLayout.Y_AXIS));
-        GridBagConstraints formConstraints = new GridBagConstraints();
-        formConstraints.anchor = GridBagConstraints.NORTH;
-        formConstraints.weighty = 1;
-        createPanel.add(formPanel, formConstraints);
-        JScrollPane createScrollPane = new JScrollPane(createPanel);
-        createScrollPane.setBorder(null);
-        createScrollPane.getVerticalScrollBar().setUnitIncrement(16);
-
-        JTextField nameField = new JTextField(32);
-        String[] categories = {"Hardware", "Software", "Network", "Account Access"};
-        JComboBox<String> categoryBox = new JComboBox<>(categories);
-        categoryBox.insertItemAt("Select Category", 0);
-        categoryBox.setSelectedIndex(0);
-        JTextArea descriptionField = new JTextArea(4, 20);
-        descriptionField.setLineWrap(true);
-        descriptionField.setWrapStyleWord(true);
-        JButton submitButton = new JButton("Submit Ticket");
-
-        formPanel.add(new JLabel("Name:"));
-        formPanel.add(nameField);
-        formPanel.add(Box.createVerticalStrut(10));
-        
-        formPanel.add(new JLabel("Category:"));
-        formPanel.add(categoryBox);
-        formPanel.add(Box.createVerticalStrut(10));
-        
-        formPanel.add(new JLabel("Description:"));
-        formPanel.add(new JScrollPane(descriptionField));
-        formPanel.add(Box.createVerticalStrut(10));
-         
-        formPanel.add(submitButton);
-         
-        // Aligns all form components to the left
-        for (Component component : formPanel.getComponents()) {
-            ((JComponent) component).setAlignmentX(Component.LEFT_ALIGNMENT);
-        }
-
-        ReportPanel reportPanel = new ReportPanel(manager);
-
-        // Registers each panel with a unique name
-        cardPanel.add(createScrollPane, "Create");
-        cardPanel.add(viewPanel, "View");
-        cardPanel.add(reportPanel, "Report");
-
-        add(cardPanel, BorderLayout.CENTER);
-        showPage("Create");
-
-        // Action listeners switch panels when buttons are clicked
-        createButton.addActionListener(e -> {
-            showPage("Create");
-            nameField.requestFocusInWindow();
-        });
-   
-        viewButton.addActionListener(e -> {
-            refreshTable(manager.getAllTickets());
-            showPage("View");
-        });
-   
-        reportButton.addActionListener(e -> {
-            reportPanel.refreshReport();
-            showPage("Report");
-        });
-        
-        // Searches tickets using the entered ID and selected status
-        searchButton.addActionListener(e -> {
-           String id = searchField.getText().trim();
-           String status = (String) statusBox.getSelectedItem();
-
-           if (status.equals("All")) {
-              status = "";
-           }
-
-           try {
-              refreshTable(manager.searchTickets(id, status));
-           } catch (InvalidTicketException ex) {
-              JOptionPane.showMessageDialog(this, ex.getMessage());
-           }
-        });
-        
-        // Clears the search filters and displays all tickets
-        resetButton.addActionListener(e -> {
-           searchField.setText("");
-           statusBox.setSelectedItem("All");
-           refreshTable(manager.getAllTickets());
-        });
-        
-        // Creates a ticket using the entered information
-        submitButton.addActionListener(e -> {
-            if (categoryBox.getSelectedIndex() == 0) {
-                JOptionPane.showMessageDialog(this, "Please select a category.", "Create Ticket", JOptionPane.WARNING_MESSAGE);
-                categoryBox.requestFocusInWindow();
-                return;
-            }
-
-            String name = nameField.getText();
-            String category = (String) categoryBox.getSelectedItem();
-            String description = descriptionField.getText();
-
-            try {
-                Ticket ticket = manager.createTicket(name, category, description);
-                refreshTable(manager.getAllTickets());
-                JOptionPane.showMessageDialog(this, "Ticket created successfully!\nTicket ID: " + ticket.getTicketId());
-                nameField.setText("");
-                descriptionField.setText("");
-                categoryBox.setSelectedIndex(0);
-                nameField.requestFocusInWindow();
-            } catch (InvalidTicketException ex) {
-                JOptionPane.showMessageDialog(this, ex.getMessage(), "Create Ticket", JOptionPane.WARNING_MESSAGE);
-            }
-        });
-         
-         // Displays the complete information of the selected ticket
-         detailsButton.addActionListener(e -> {
-              int row = ticketTable.getSelectedRow();
-
-              if (row == -1) {
-                 JOptionPane.showMessageDialog(this, "Please select a ticket first!");
-                 return;
-              }
-
-              String id = tableModel.getValueAt(row, 0).toString();
-
-                 try {
-                    Ticket ticket = manager.findTicketById(id);
-
-                    JOptionPane.showMessageDialog(this,
-                        "Ticket ID: " + ticket.getTicketId() +
-                        "\nName: " + ticket.getRequesterName() +
-                        "\nCategory: " + ticket.getCategory() +
-                        "\nDescription: " + ticket.getIssueDescription() +
-                        "\nPriority: " + ticket.getPriority() +
-                        "\nStatus: " + ticket.getStatus() +
-                        "\nResolution Notes: " + ticket.getResolutionNotes()
-                    );
-
-                 } catch (InvalidTicketException ex) {
-                       JOptionPane.showMessageDialog(this, ex.getMessage());
-                 }
-         });
-         
-         // Assigns a technician and priority to the selected ticket
-         assignButton.addActionListener(e -> {
-             int row = ticketTable.getSelectedRow();
-         
-             if (row == -1) {
-                 JOptionPane.showMessageDialog(this, "Please select a ticket first!");
-                 return;
-             }
-         
-             String id = tableModel.getValueAt(row, 0).toString();
-         
-             Technician[] technicians = manager.getTechnicians();
-         
-             String[] technicianIds = new String[technicians.length];
-         
-             for (int i = 0; i < technicians.length; i++) {
-                 technicianIds[i] = technicians[i].getTechId();
-             }
-         
-             String technicianId = (String) JOptionPane.showInputDialog(this, "Select technician:", "Assign Ticket", JOptionPane.PLAIN_MESSAGE, null, technicianIds, technicianIds[0]);
-         
-             if (technicianId == null) {
-                 return;
-             }
-         
-             String[] priorities = {"Low", "Medium", "High"};
-         
-             String priority = (String) JOptionPane.showInputDialog(this, "Select priority:", "Assign Ticket", JOptionPane.PLAIN_MESSAGE, null, priorities, priorities[0]);
-         
-             if (priority == null) {
-                 return;
-             }
-         
-             try {
-                 manager.assignTicket(id, technicianId, priority);
-                 refreshTable(manager.getAllTickets());
-         
-                 JOptionPane.showMessageDialog(this, "Ticket assigned successfully!");
-         
-             } catch (InvalidTicketException ex) {
-                 JOptionPane.showMessageDialog(this, ex.getMessage());
-             }
-         });
-         
-         // Closes the selected ticket with a closing reason
-         closeButton.addActionListener(e -> {
-             int row = ticketTable.getSelectedRow();
-         
-             if (row == -1) {
-                 JOptionPane.showMessageDialog(this, "Please select a ticket first!");
-                 return;
-             }
-         
-             String id = tableModel.getValueAt(row, 0).toString();
-         
-             String reason = JOptionPane.showInputDialog(this, "Enter closing reason:");
-         
-             if (reason == null) {
-                 return;
-             }
-         
-             try {
-                 manager.closeTicket(id, reason);
-                 refreshTable(manager.getAllTickets());
-         
-                 JOptionPane.showMessageDialog(this, "Ticket closed successfully!");
-         
-             } catch (InvalidTicketException ex) {
-                 JOptionPane.showMessageDialog(this, ex.getMessage());
-             }
-         });
-
+        JPanel header = new JPanel(new BorderLayout());
+        header.add(heading, BorderLayout.NORTH);
+        header.add(navigation, BorderLayout.SOUTH);
+        return header;
     }
-    
-    // Fit the window to the selected page.
+
     private void showPage(String page) {
+        if ("View".equals(page)) {
+            refreshTable();
+        } else if ("Report".equals(page)) {
+            reportPanel.refreshReport();
+        }
         cardLayout.show(cardPanel, page);
         if ("Create".equals(page)) {
-            setSize(650, 450);
+            pack();
+            nameField.requestFocusInWindow();
         } else {
             setSize(950, 600);
         }
         setLocationRelativeTo(null);
     }
 
-    // Updates the table with the given list of tickets
-    private void refreshTable(ArrayList<Ticket> tickets) {
-        tableModel.setRowCount(0);
+    private JScrollPane buildCreateForm() {
+        categoryBox.insertItemAt("Select Category", 0);
+        categoryBox.setSelectedIndex(0);
+        descriptionField.setLineWrap(true);
+        descriptionField.setWrapStyleWord(true);
+        JButton submitButton = new JButton("Submit Ticket");
+        submitButton.addActionListener(e -> submitTicket());
 
-        for (Ticket ticket : tickets) {
-           String technician = "Unassigned";
-
-           if (ticket.getAssignedTechnician() != null) {
-                 technician = ticket.getAssignedTechnician().getName();
-           }
-
-           tableModel.addRow(new Object[] {
-                 ticket.getTicketId(),
-                 ticket.getRequesterName(),
-                 ticket.getCategory(),
-                 ticket.getIssueDescription(),
-                 ticket.getPriority(),
-                 ticket.getStatus(),
-                 technician
-           });
+        JPanel form = new JPanel();
+        form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
+        form.add(new JLabel("Name:"));
+        form.add(nameField);
+        form.add(Box.createVerticalStrut(10));
+        form.add(new JLabel("Category:"));
+        form.add(categoryBox);
+        form.add(Box.createVerticalStrut(10));
+        form.add(new JLabel("Description:"));
+        form.add(new JScrollPane(descriptionField));
+        form.add(Box.createVerticalStrut(10));
+        form.add(submitButton);
+        for (Component component : form.getComponents()) {
+            ((JComponent) component).setAlignmentX(Component.LEFT_ALIGNMENT);
         }
-     }
 
-    //Main
-    public static void main(String[] args) {
+        JPanel page = new JPanel(new GridBagLayout());
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.anchor = GridBagConstraints.NORTH;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        constraints.weightx = 1;
+        constraints.weighty = 1;
+        page.add(form, constraints);
+        JScrollPane scroll = new JScrollPane(page);
+        scroll.setBorder(null);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        return scroll;
+    }
 
-        SwingUtilities.invokeLater(() -> {
-            new MainDashboardFrame().setVisible(true);
+    private void submitTicket() {
+        if (categoryBox.getSelectedIndex() == 0) {
+            showWarning("Create Ticket", "Please select a category.");
+            categoryBox.requestFocusInWindow();
+            return;
+        }
+        try {
+            Ticket ticket = manager.createTicket(nameField.getText(),
+                    (String) categoryBox.getSelectedItem(), descriptionField.getText());
+            JOptionPane.showMessageDialog(this, "Ticket created successfully!\nTicket ID: " + ticket.getTicketId());
+            nameField.setText("");
+            descriptionField.setText("");
+            categoryBox.setSelectedIndex(0);
+            nameField.requestFocusInWindow();
+        } catch (InvalidTicketException ex) {
+            showWarning("Create Ticket", ex.getMessage());
+        }
+    }
+
+    private JPanel buildFilters() {
+        statusBox.insertItemAt("All", 0);
+        statusBox.setSelectedIndex(0);
+        JButton searchButton = new JButton("Search");
+        JButton resetButton = new JButton("Reset");
+        searchButton.addActionListener(e -> refreshTable());
+        searchField.addActionListener(e -> refreshTable());
+        statusBox.addActionListener(e -> refreshTable());
+        resetButton.addActionListener(e -> {
+            searchField.setText("");
+            statusBox.setSelectedIndex(0);
         });
+
+        JPanel controls = new JPanel();
+        controls.add(new JLabel("Ticket number or ID:"));
+        searchField.setToolTipText("Enter 1 or TICKET#1. Leave blank to search all tickets.");
+        controls.add(searchField);
+        controls.add(searchButton);
+        controls.add(new JLabel("Status:"));
+        controls.add(statusBox);
+        controls.add(resetButton);
+
+        JPanel filters = new JPanel(new BorderLayout());
+        filters.add(controls, BorderLayout.NORTH);
+        filters.add(resultsMessage, BorderLayout.SOUTH);
+        return filters;
+    }
+
+    private JPanel buildTicketList() {
+        ticketTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        ticketTable.getTableHeader().setReorderingAllowed(false);
+        JButton detailsButton = new JButton("View Details");
+        JButton assignButton = new JButton("Assign Ticket");
+        JButton resolveButton = new JButton("Resolve Ticket");
+        detailsButton.addActionListener(e -> viewDetails());
+        assignButton.addActionListener(e -> assignTicket());
+        resolveButton.addActionListener(e -> resolveTicket());
+
+        JPanel actions = new JPanel();
+        actions.add(detailsButton);
+        actions.add(assignButton);
+        actions.add(resolveButton);
+
+        JPanel page = new JPanel(new BorderLayout(0, 6));
+        page.add(buildFilters(), BorderLayout.NORTH);
+        page.add(new JScrollPane(ticketTable), BorderLayout.CENTER);
+        page.add(actions, BorderLayout.SOUTH);
+        return page;
+    }
+
+    // Always use the visible filters, including after assignment or resolution.
+    private void refreshTable() {
+        String id = searchField.getText().strip();
+        String status = statusBox.getSelectedIndex() == 0 ? "" : (String) statusBox.getSelectedItem();
+        try {
+            List<Ticket> tickets = manager.searchTickets(id, status);
+            tableModel.setRowCount(0);
+            for (Ticket ticket : tickets) {
+                tableModel.addRow(new Object[]{
+                    ticket.getTicketId(), ticket.getRequesterName(), ticket.getCategory(),
+                    ticket.getIssueDescription(), ticket.getPriority(), ticket.getStatus(),
+                    ticket.getTechnicianName()
+                });
+            }
+            if (!tickets.isEmpty()) {
+                resultsMessage.setText("Tickets shown: " + tickets.size());
+            } else if (id.isEmpty() && status.isEmpty()) {
+                resultsMessage.setText("No tickets yet. Click Create Ticket to add one.");
+            } else {
+                resultsMessage.setText("No tickets match these filters. Click Reset to see all tickets.");
+            }
+        } catch (InvalidTicketException ex) {
+            showWarning("Search", ex.getMessage());
+        }
+    }
+
+    private String selectedTicketId() throws InvalidTicketException {
+        int row = ticketTable.getSelectedRow();
+        if (row == -1) {
+            throw new InvalidTicketException("Please select a ticket first!");
+        }
+        return ticketTable.getValueAt(row, 0).toString();
+    }
+
+    private void viewDetails() {
+        try {
+            Ticket ticket = manager.findTicketById(selectedTicketId());
+            JOptionPane.showMessageDialog(this,
+                    "Ticket ID: " + ticket.getTicketId() +
+                    "\nName: " + ticket.getRequesterName() +
+                    "\nCategory: " + ticket.getCategory() +
+                    "\nDescription: " + ticket.getIssueDescription() +
+                    "\nPriority: " + ticket.getPriority() +
+                    "\nStatus: " + ticket.getStatus() +
+                    "\nResolution Notes: " + ticket.getResolutionNotes());
+        } catch (InvalidTicketException ex) {
+            showWarning("View Details", ex.getMessage());
+        }
+    }
+
+    private void assignTicket() {
+        try {
+            String id = selectedTicketId();
+            Technician[] technicians = manager.getAssignmentOptions(id);
+            Technician selected = (Technician) JOptionPane.showInputDialog(this,
+                    "Select an available technician:", "Assign Ticket", JOptionPane.PLAIN_MESSAGE,
+                    null, technicians, technicians[0]);
+            if (selected == null) {
+                return;
+            }
+            String[] priorities = Ticket.PRIORITIES.toArray(new String[0]);
+            String priority = (String) JOptionPane.showInputDialog(this,
+                    "Select priority:", "Assign Ticket", JOptionPane.PLAIN_MESSAGE,
+                    null, priorities, priorities[0]);
+            if (priority == null) {
+                return;
+            }
+            Ticket assigned = manager.assignTicket(id, selected.getTechId(), priority);
+            refreshTable();
+            JOptionPane.showMessageDialog(this, id + " assigned to " + assigned.getTechnicianName()
+                    + ". Status: " + assigned.getStatus() + ".");
+        } catch (InvalidTicketException ex) {
+            showWarning("Assign Ticket", ex.getMessage());
+        }
+    }
+
+    private void resolveTicket() {
+        try {
+            String id = selectedTicketId();
+            manager.findTicketById(id).checkCanResolve();
+            String notes = JOptionPane.showInputDialog(this,
+                    "Resolution notes (how was the issue fixed?):", "Resolve Ticket", JOptionPane.PLAIN_MESSAGE);
+            if (notes == null) {
+                return;
+            }
+            manager.resolveTicket(id, notes);
+            refreshTable();
+            JOptionPane.showMessageDialog(this, "Ticket resolved successfully!");
+        } catch (InvalidTicketException ex) {
+            showWarning("Resolve Ticket", ex.getMessage());
+        }
+    }
+
+    private void showWarning(String title, String message) {
+        JOptionPane.showMessageDialog(this, message, title, JOptionPane.WARNING_MESSAGE);
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> new MainDashboardFrame().setVisible(true));
     }
 }

@@ -1,129 +1,167 @@
 package model;
 
 import java.time.LocalDate;
+import java.util.List;
 
 public class Ticket {
-    private String ticketId;
+    public static final String OPEN = "Open";
+    public static final String PENDING = "Pending";
+    public static final String RESOLVED = "Resolved";
+    public static final List<String> STATUSES = List.of(OPEN, PENDING, RESOLVED);
+    public static final List<String> CATEGORIES = List.of("Hardware", "Software", "Network", "Account Access");
+    public static final List<String> PRIORITIES = List.of("Low", "Medium", "High");
+
+    private final String ticketId;
     private String requesterName;
     private String issueDescription;
     private String category;
-    private String priority;
-    private String status;
+    private String priority = "Not set";
+    private String status = OPEN;
     private Technician assignedTechnician;
-    private boolean isUrgent;
-    private String resolutionNotes;
-    private String createdDate;
+    private String resolutionNotes = "";
+    private final String createdDate = LocalDate.now().toString();
 
-    // Constructor for brand-new tickets (defaults status to "Open" and uses today's date)
-    public Ticket(String ticketId, String requesterName, String issueDescription,
-                  String category, String priority, boolean isUrgent) {
-        this(ticketId, requesterName, issueDescription, category, priority,
-             "Open", null, isUrgent, "", LocalDate.now().toString());
+    public Ticket(String ticketId, String name, String category, String description)
+            throws InvalidTicketException {
+        this.ticketId = ticketId;
+        setDetails(name, category, description);
     }
 
-    // Full constructor (useful for SampleDataLoader with preset statuses and dates)
-    public Ticket(String ticketId, String requesterName, String issueDescription,
-                  String category, String priority, String status,
-                  Technician assignedTechnician, boolean isUrgent,
-                  String resolutionNotes, String createdDate) {
-        this.ticketId = ticketId;
-        this.requesterName = requesterName;
-        this.issueDescription = issueDescription;
-        this.category = category;
-        this.priority = priority;
-        this.status = (status == null || status.isBlank()) ? "Open" : status;
-        this.assignedTechnician = assignedTechnician;
-        this.isUrgent = isUrgent;
-        this.resolutionNotes = (resolutionNotes == null) ? "" : resolutionNotes;
-        this.createdDate = (createdDate == null || createdDate.isBlank())
-                ? LocalDate.now().toString()
-                : createdDate;
+    // Accept console input like " network " and store the same spelling as the dropdown.
+    private static String matchChoice(String input, List<String> choices) {
+        if (input == null) {
+            return null;
+        }
+        String value = input.strip();
+        for (String choice : choices) {
+            if (choice.equalsIgnoreCase(value)) {
+                return choice;
+            }
+        }
+        return null;
+    }
+
+    // Validate every field before changing the ticket so a failed edit leaves it intact.
+    private void setDetails(String name, String category, String description)
+            throws InvalidTicketException {
+        if (name == null || name.isBlank()) {
+            throw new InvalidTicketException("Enter your name.");
+        }
+        if (name.codePoints().noneMatch(Character::isLetter)) {
+            throw new InvalidTicketException("Enter a name with at least one letter.");
+        }
+        String matchedCategory = matchChoice(category, CATEGORIES);
+        if (matchedCategory == null) {
+            throw new InvalidTicketException("Choose a category from the list.");
+        }
+        if (description == null || description.isBlank()) {
+            throw new InvalidTicketException("Enter a description of the issue.");
+        }
+        requesterName = name.strip();
+        this.category = matchedCategory;
+        issueDescription = description.strip();
+    }
+
+    public void editDetails(String requesterName, String category, String issueDescription)
+            throws InvalidTicketException {
+        if (RESOLVED.equals(status)) {
+            throw new InvalidTicketException("Resolved tickets cannot be edited.");
+        }
+        setDetails(requesterName, category, issueDescription);
+    }
+
+    public void checkCanAssign() throws InvalidTicketException {
+        if (RESOLVED.equals(status)) {
+            throw new InvalidTicketException("Resolved tickets cannot be reassigned.");
+        }
+        if (!OPEN.equals(status)) {
+            throw new InvalidTicketException("This ticket already has a technician.");
+        }
+    }
+
+    public void assign(Technician technician, String priority) throws InvalidTicketException {
+        checkCanAssign();
+        if (technician == null) {
+            throw new InvalidTicketException("Choose a technician.");
+        }
+        // Availability can change after the user opens the assignment dialog.
+        if (!technician.isAvailable()) {
+            throw new InvalidTicketException(technician.getName() + " is unavailable. Choose another technician.");
+        }
+        String matchedPriority = matchChoice(priority, PRIORITIES);
+        if (matchedPriority == null) {
+            throw new InvalidTicketException("Choose Low, Medium, or High priority.");
+        }
+        assignedTechnician = technician;
+        this.priority = matchedPriority;
+        status = PENDING;
+    }
+
+    public void checkCanResolve() throws InvalidTicketException {
+        if (RESOLVED.equals(status)) {
+            throw new InvalidTicketException("This ticket has already been resolved.");
+        }
+        if (!PENDING.equals(status) || assignedTechnician == null || !PRIORITIES.contains(priority)) {
+            throw new InvalidTicketException("Assign a technician and choose a priority before resolving this ticket.");
+        }
+    }
+
+    public void resolve(String notes) throws InvalidTicketException {
+        checkCanResolve();
+        if (notes == null || notes.isBlank()) {
+            throw new InvalidTicketException("Enter resolution notes describing how the issue was fixed.");
+        }
+        resolutionNotes = notes.strip();
+        status = RESOLVED;
+    }
+
+    public String getReportDetail() {
+        return RESOLVED.equals(status) ? resolutionNotes : issueDescription;
     }
 
     public String getTicketId() {
         return ticketId;
     }
 
-    public void setTicketId(String ticketId) {
-        this.ticketId = ticketId;
-    }
-
     public String getRequesterName() {
         return requesterName;
-    }
-
-    public void setRequesterName(String requesterName) {
-        this.requesterName = requesterName;
     }
 
     public String getIssueDescription() {
         return issueDescription;
     }
 
-    public void setIssueDescription(String issueDescription) {
-        this.issueDescription = issueDescription;
-    }
-
     public String getCategory() {
         return category;
-    }
-
-    public void setCategory(String category) {
-        this.category = category;
     }
 
     public String getPriority() {
         return priority;
     }
 
-    public void setPriority(String priority) {
-        this.priority = priority;
-    }
-
     public String getStatus() {
         return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
     }
 
     public Technician getAssignedTechnician() {
         return assignedTechnician;
     }
 
-    public void setAssignedTechnician(Technician assignedTechnician) {
-        this.assignedTechnician = assignedTechnician;
-    }
-
-    public boolean isUrgent() {
-        return isUrgent;
-    }
-
-    public void setUrgent(boolean isUrgent) {
-        this.isUrgent = isUrgent;
+    public String getTechnicianName() {
+        return assignedTechnician == null ? "Unassigned" : assignedTechnician.getName();
     }
 
     public String getResolutionNotes() {
         return resolutionNotes;
     }
 
-    public void setResolutionNotes(String resolutionNotes) {
-        this.resolutionNotes = resolutionNotes;
-    }
-
     public String getCreatedDate() {
         return createdDate;
     }
 
-    public void setCreatedDate(String createdDate) {
-        this.createdDate = createdDate;
-    }
-
     @Override
     public String toString() {
-        String techName = (assignedTechnician != null) ? assignedTechnician.getName() : "Unassigned";
         return ticketId + " | " + requesterName + " | " + category
-                + " | " + priority + " | " + status + " | Tech: " + techName;
+                + " | " + priority + " | " + status + " | Tech: " + getTechnicianName();
     }
 }

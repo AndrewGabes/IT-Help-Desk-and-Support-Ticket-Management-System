@@ -6,18 +6,18 @@ import javax.swing.table.DefaultTableModel;
 import model.Ticket;
 import service.HelpDeskManager;
 
-public class ReportPanel extends JPanel {
-    private final HelpDeskManager manager;
+public final class ReportPanel extends JPanel {
+    private static final long serialVersionUID = 1L;
+    private final transient HelpDeskManager manager;
     private final JLabel openCount = new JLabel("Open: 0", SwingConstants.CENTER);
     private final JLabel pendingCount = new JLabel("Pending: 0", SwingConstants.CENTER);
-    private final JLabel closedCount = new JLabel("Closed: 0", SwingConstants.CENTER);
-    private final JComboBox<String> statusBox = new JComboBox<>(
-            new String[]{"Closed", "Open", "Pending"});
+    private final JLabel resolvedCount = new JLabel("Resolved: 0", SwingConstants.CENTER);
+    private final JComboBox<String> statusBox = new JComboBox<>(Ticket.STATUSES.toArray(new String[0]));
     private final JLabel emptyMessage = new JLabel();
 
     // Keep the report read-only.
     private final DefaultTableModel reportModel = new DefaultTableModel(
-            new String[]{"Ticket ID", "Status", "Closing reason"}, 0) {
+            new String[]{"Ticket ID", "Status", "Issue"}, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
@@ -34,7 +34,7 @@ public class ReportPanel extends JPanel {
         totalsPanel.setBorder(BorderFactory.createTitledBorder("Ticket totals"));
         totalsPanel.add(openCount);
         totalsPanel.add(pendingCount);
-        totalsPanel.add(closedCount);
+        totalsPanel.add(resolvedCount);
 
         JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
         filterPanel.add(new JLabel("Show:"));
@@ -58,34 +58,32 @@ public class ReportPanel extends JPanel {
 
     public void refreshReport() {
         String selectedStatus = (String) statusBox.getSelectedItem();
-        boolean showReason = "Closed".equals(selectedStatus);
+        boolean showNotes = Ticket.RESOLVED.equals(selectedStatus);
         reportModel.setRowCount(0);
-        // Show closing reasons only for closed tickets.
         reportTable.getColumnModel().getColumn(2)
-                .setHeaderValue(showReason ? "Closing reason" : "Issue");
+                .setHeaderValue(showNotes ? "Resolution notes" : "Issue");
         reportTable.getTableHeader().repaint();
 
         int open = 0;
         int pending = 0;
-        int closed = 0;
+        int resolved = 0;
         // Count all tickets, but show only matches.
         for (Ticket ticket : manager.getAllTickets()) {
             String status = ticket.getStatus();
             switch (status) {
-                case "Open": open++; break;
-                case "Pending": pending++; break;
-                case "Closed": closed++; break;
+                case Ticket.OPEN: open++; break;
+                case Ticket.PENDING: pending++; break;
+                case Ticket.RESOLVED: resolved++; break;
             }
 
             if (status.equals(selectedStatus)) {
-                String detail = showReason ? ticket.getResolutionNotes() : ticket.getIssueDescription();
-                reportModel.addRow(new Object[]{ticket.getTicketId(), status, detail});
+                reportModel.addRow(new Object[]{ticket.getTicketId(), status, ticket.getReportDetail()});
             }
         }
 
         openCount.setText("Open: " + open);
         pendingCount.setText("Pending: " + pending);
-        closedCount.setText("Closed: " + closed);
+        resolvedCount.setText("Resolved: " + resolved);
         emptyMessage.setText(reportModel.getRowCount() == 0 ? "No tickets for this report." : "");
     }
 }

@@ -45,9 +45,9 @@ public class Technician {
         this.available = available;
     }
 
-    // Displays cleanly inside James's JComboBox dropdown
+    // Swing uses this label for each technician in the assignment dropdown.
     @Override
     public String toString() {
-        return techId + " - " + name + " (" + specialty + ")";
+        return name + " (" + specialty + ")";
     }
 }
