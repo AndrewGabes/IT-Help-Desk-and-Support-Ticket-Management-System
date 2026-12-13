@@ -95,6 +95,8 @@ public class Ticket {
         assignedTechnician = technician;
         this.priority = matchedPriority;
         status = PENDING;
+        // Each technician can handle one pending ticket at a time.
+        assignedTechnician.setAvailable(false);
     }
 
     public void checkCanResolve() throws InvalidTicketException {
@@ -113,6 +115,7 @@ public class Ticket {
         }
         resolutionNotes = notes.strip();
         status = RESOLVED;
+        assignedTechnician.setAvailable(true);
     }
 
     public String getReportDetail() {

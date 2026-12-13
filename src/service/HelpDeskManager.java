@@ -9,7 +9,7 @@ public class HelpDeskManager {
     private static final String TICKET_PREFIX = "TICKET#";
     private final ArrayList<Ticket> tickets = new ArrayList<>();
     private final Technician[] technicians = {
-        new Technician("TECH-001", "Lorenz Andrew Gabato", "Hardware", false),
+        new Technician("TECH-001", "Lorenz Andrew Gabato", "Hardware", true),
         new Technician("TECH-002", "James Matt Cuesta", "Network", true),
         new Technician("TECH-003", "Jhunyz Dwyne Blancia", "Software", true),
         new Technician("TECH-004", "Charles Sven Obida", "Account Access", true),
